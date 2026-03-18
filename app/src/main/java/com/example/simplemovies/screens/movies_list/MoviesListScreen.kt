@@ -1,11 +1,13 @@
 package com.example.simplemovies.screens.movies_list
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,10 +15,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -27,7 +31,7 @@ import com.example.simplemovies.components.AppProgressIndicator
 import com.example.simplemovies.model.Movie
 
 @Composable
-fun MoviesListScreen(
+fun MoviesListScreenRoot(
     modifier: Modifier = Modifier,
     viewModel: MoviesListViewModel = viewModel(
         factory = viewModelFactory {
@@ -37,7 +41,34 @@ fun MoviesListScreen(
                 )
             }
         }
+    ),
+    onGotoSelectedMovie: (Movie) -> Unit
+) {
+
+    LaunchedEffect(Unit) {
+        for (effect in viewModel.effectChannel) {
+            when (effect) {
+                is MoviesListSideEffect.GotoMovieDetailsScreen -> { onGotoSelectedMovie(effect.movie) }
+            }
+        }
+    }
+
+    MoviesListScreen(
+        uiState = viewModel.uiState,
+        onIntent = viewModel::processIntent,
+        modifier = modifier
     )
+
+    if (viewModel.uiState.isLoading) {
+        AppProgressIndicator()
+    }
+}
+
+@Composable
+private fun MoviesListScreen(
+    uiState: MoviesListUiState,
+    onIntent: (MoviesListEvent) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
@@ -50,14 +81,30 @@ fun MoviesListScreen(
             horizontalAlignment = Alignment.Start,
             verticalArrangement = Arrangement.Top
         ) {
-            Button(
-                onClick = {
-                    viewModel.loadMovies()
-                },
-                enabled = !viewModel.isLoading,
-                modifier = Modifier.align(Alignment.Start).padding(bottom = 16.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "Load Movies")
+                Button(
+                    onClick = {
+                        onIntent(MoviesListEvent.LoadMovies)
+                    },
+                    enabled = !uiState.isLoading || uiState.movies.isEmpty(),
+                    modifier = Modifier.padding(bottom = 16.dp)
+                ) {
+                    Text(text = "Load Movies")
+                }
+
+                Button(
+                    onClick = {
+                        onIntent(MoviesListEvent.ClearMovies)
+                    },
+                    enabled = uiState.movies.isNotEmpty(),
+                    modifier = Modifier.padding(bottom = 16.dp)
+                ) {
+                    Text(text = "Clear Movies")
+                }
             }
 
             Text(
@@ -66,26 +113,30 @@ fun MoviesListScreen(
 
             LazyColumn() {
                 items(
-                    items = viewModel.movies,
+                    items = uiState.movies,
                     key = { it.id }
                 ) { movie ->
-                    MovieItem(movie = movie)
+                    MovieItem(movie = movie) {
+                        onIntent(MoviesListEvent.GotoMovieDetailsScreen(it))
+                    }
                 }
             }
         }
     }
-
-    if (viewModel.isLoading) {
-        AppProgressIndicator()
-    }
 }
 
 @Composable
-private fun MovieItem(movie: Movie) {
+private fun MovieItem(
+    movie: Movie,
+    onItemClick: (Movie) -> Unit
+) {
     Row (
         modifier = Modifier
             .fillMaxSize()
             .padding(vertical = 2.dp)
+            .clickable {
+                onItemClick(movie)
+            }
     ) {
 
         Image(
@@ -118,4 +169,22 @@ private fun MovieItem(movie: Movie) {
             )
         }
     }
+}
+
+private val mockState = MoviesListUiState(
+    isLoading = false,
+    movies = listOf(
+        Movie(id = 1, title = "Movie 1", category = "Adventure", img = "https://image.tmdb.org/t/p/w200/9Rj8l6gElLpRL7Kj17iZhrT5Zuw.jpg"),
+        Movie(id = 2, title = "Movie 2", category = "Sci Fi",    img = "https://image.tmdb.org/t/p/w200/wigZBAmNrIhxp2FNGOROUAeHvdh.jpg"),
+        Movie(id = 3, title = "Movie 3", category = "drama",     img = "https://image.tmdb.org/t/p/w200/bvYjhsbxOBwpm8xLE5BhdA3a8CZ.jpg"),
+    )
+)
+
+@Preview
+@Composable
+private fun MoviesListScreenPreview() {
+    MoviesListScreen(
+        uiState = mockState,
+        onIntent = {},
+    )
 }
