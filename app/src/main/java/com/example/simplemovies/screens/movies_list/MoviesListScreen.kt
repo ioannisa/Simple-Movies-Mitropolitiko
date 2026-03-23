@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -27,28 +29,28 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import coil.compose.rememberAsyncImagePainter
+import com.example.simplemovies.R
 import com.example.simplemovies.components.AppProgressIndicator
+import com.example.simplemovies.components.UiText
 import com.example.simplemovies.model.Movie
 
 @Composable
 fun MoviesListScreenRoot(
     modifier: Modifier = Modifier,
-    viewModel: MoviesListViewModel = viewModel(
-        factory = viewModelFactory {
-            initializer {
-                MoviesListViewModel(
-                    repository = MoviesRepository()
-                )
-            }
-        }
-    ),
-    onGotoSelectedMovie: (Movie) -> Unit
-) {
+    viewModel: MoviesListViewModel = viewModel {
+        MoviesListViewModel(
+            repository = MoviesRepository()
+        )
+    },
 
+    onGotoSelectedMovie: (Movie) -> Unit,
+    onShowSnackbar: (UiText) -> Unit,
+) {
     LaunchedEffect(Unit) {
-        for (effect in viewModel.effectChannel) {
-            when (effect) {
-                is MoviesListSideEffect.GotoMovieDetailsScreen -> { onGotoSelectedMovie(effect.movie) }
+        viewModel.effectChannel.collect {
+            when (it) {
+                is MoviesListSideEffect.GotoMovieDetailsScreen -> { onGotoSelectedMovie(it.movie) }
+                is MoviesListSideEffect.ShowErrorMessage -> { onShowSnackbar(it.message) }
             }
         }
     }
@@ -93,7 +95,7 @@ private fun MoviesListScreen(
                     enabled = !uiState.isLoading || uiState.movies.isEmpty(),
                     modifier = Modifier.padding(bottom = 16.dp)
                 ) {
-                    Text(text = "Load Movies")
+                    Text(text = stringResource(R.string.load_movies))
                 }
 
                 Button(
@@ -103,12 +105,12 @@ private fun MoviesListScreen(
                     enabled = uiState.movies.isNotEmpty(),
                     modifier = Modifier.padding(bottom = 16.dp)
                 ) {
-                    Text(text = "Clear Movies")
+                    Text(text = stringResource(R.string.clear_movies))
                 }
             }
 
             Text(
-                text = "Movies List",
+                text = stringResource(R.string.movies_list),
             )
 
             LazyColumn() {

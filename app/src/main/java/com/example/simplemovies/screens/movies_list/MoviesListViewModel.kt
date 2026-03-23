@@ -6,8 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.simplemovies.R
+import com.example.simplemovies.components.UiText
 import com.example.simplemovies.model.Movie
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 data class MoviesListUiState(
@@ -24,6 +27,7 @@ sealed class MoviesListEvent {
 
 sealed class MoviesListSideEffect {
     data class GotoMovieDetailsScreen(val movie: Movie): MoviesListSideEffect()
+    data class ShowErrorMessage(val message: UiText): MoviesListSideEffect()
 }
 
 @Stable
@@ -35,7 +39,7 @@ class MoviesListViewModel(
         private set
 
     private val _effectChannel = Channel<MoviesListSideEffect>()
-    val effectChannel = _effectChannel
+    val effectChannel = _effectChannel.receiveAsFlow()
 
 
     fun processIntent(event: MoviesListEvent) {
@@ -51,7 +55,11 @@ class MoviesListViewModel(
             uiState = uiState.copy(isLoading = true)
 
             val movies = repository.getMovies()
-            uiState = uiState.copy(movies = movies, isLoading = false)
+            uiState = uiState.copy(movies = movies ?: emptyList(), isLoading = false)
+
+            if (movies == null) {
+                showErrorMessage()
+            }
         }
     }
 
@@ -62,6 +70,12 @@ class MoviesListViewModel(
     private fun gotoSelectedMovie(movie: Movie) {
         viewModelScope.launch {
             _effectChannel.send(MoviesListSideEffect.GotoMovieDetailsScreen(movie))
+        }
+    }
+
+    private fun showErrorMessage() {
+        viewModelScope.launch {
+            _effectChannel.send(MoviesListSideEffect.ShowErrorMessage(UiText.StringResourceId(R.string.error_message_no_network)))
         }
     }
 }

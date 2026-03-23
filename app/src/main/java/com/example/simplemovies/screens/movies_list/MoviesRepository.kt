@@ -2,15 +2,28 @@ package com.example.simplemovies.screens.movies_list
 
 import com.example.simplemovies.model.Movie
 import kotlinx.coroutines.delay
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
 class MoviesRepository {
     private val baseImgUrl = "https://image.tmdb.org/t/p/w200"
 
-    suspend fun getMovies(): List<Movie> {
-        delay(2.seconds)
+    suspend fun getMovies(): List<Movie>? {
+        delay(1.seconds)
 
-        // call network
+        // simulate network error with 30% chance
+        val isSuccess = Random.nextDouble() < 0.7
+
+        return if (isSuccess) {
+            getMockMovies()
+        } else {
+            null
+        }
+    }
+
+    private fun getMockMovies(): List<Movie> {
+        val baseImgUrl = "https://image.tmdb.org/t/p/w200"
+
         return listOf(
             Movie(id = 1, title = "Movie 1", category = "Adventure", img = "$baseImgUrl/9Rj8l6gElLpRL7Kj17iZhrT5Zuw.jpg"),
             Movie(id = 2, title = "Movie 2", category = "Sci Fi",    img = "$baseImgUrl/wigZBAmNrIhxp2FNGOROUAeHvdh.jpg"),
@@ -26,5 +39,4 @@ class MoviesRepository {
             Movie(id = 33, title = "Movie 33", category = "drama",     img = "$baseImgUrl/bvYjhsbxOBwpm8xLE5BhdA3a8CZ.jpg"),
         )
     }
-
 }

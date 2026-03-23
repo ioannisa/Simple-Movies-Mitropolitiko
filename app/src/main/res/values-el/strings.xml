@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Απλές Ταινίες</string>
+    <string name="error_message_no_network">Δεν υπάρχει σύνδεση δικτύου. Παρακαλώ ελέγξτε τις ρυθμίσεις του διαδικτύου σας.</string>
+    <string name="movies_list">Λίστα ταινιών</string>
+    <string name="load_movies">Φόρτωση ταινιών</string>
+    <string name="clear_movies">Καθαρισμός ταινιών</string>
+</resources>

@@ -10,6 +10,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.example.simplemovies.components.UiText
 import com.example.simplemovies.model.Movie
 import com.example.simplemovies.screens.movies_list.MoviesListScreenRoot
 import com.example.simplemovies.screens.selected_movie.SelectedMovieScreen
@@ -21,7 +22,10 @@ sealed interface MoviesNavRoute: NavKey {
 }
 
 @Composable
-fun NavigationRoot(innerPadding: PaddingValues) {
+fun NavigationRoot(
+    innerPadding: PaddingValues,
+    onShowSnackbar: (UiText) -> Unit
+) {
     val backStack = rememberNavBackStack(MoviesNavRoute.MoviesList)
 
     NavDisplay(
@@ -39,6 +43,9 @@ fun NavigationRoot(innerPadding: PaddingValues) {
                     modifier = Modifier.padding(innerPadding),
                     onGotoSelectedMovie = { movie ->
                         backStack.add(MoviesNavRoute.SelectedMovie(movie))
+                    },
+                    onShowSnackbar = { uiText ->
+                        onShowSnackbar(uiText)
                     }
                 )
             }
